@@ -246,3 +246,30 @@ form [role="status"] {
 form div > button[type="button"] {
   margin-top: 8px;
 }
+
+.filters-form {
+  max-width: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-field label {
+  margin-top: 0;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.filter-actions button {
+  margin: 0;
+}

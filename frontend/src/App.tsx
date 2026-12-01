@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
   getAssignments,
+  emptyAssignmentFilters,
   createAssignment as createAssignmentRequest,
   updateAssignment as updateAssignmentRequest,
   deleteAssignment as deleteAssignmentRequest,
 } from './services/assignments'
+import type { AssignmentFilters } from './services/assignments'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './app/AppLayout'
 import { AssignmentsPage } from './pages/AssignmentsPage'
@@ -30,34 +32,40 @@ export default function App() {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [listLoad, setListLoad] = useState<ListLoad>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [filters, setFilters] = useState<AssignmentFilters>(emptyAssignmentFilters)
 
   useEffect(() => {
-    setAssignments([])
-    setListLoad({ status: 'loading' })
-    if (!userId) return
+  setAssignments([])
+  setListLoad({ status: 'loading' })
+  if (!userId) return
 
-    let active = true
-    getAssignments()
-      .then((data) => {
-        if (!active) return
-        setAssignments(data)
-        setListLoad({ status: 'success' })
+  let active = true
+  getAssignments(filters)
+    .then((data) => {
+      if (!active) return
+      setAssignments(data)
+      setListLoad({ status: 'success' })
+    })
+    .catch((error: unknown) => {
+      if (!active) return
+      setListLoad({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Не удалось загрузить задания.',
       })
-      .catch((error: unknown) => {
-        if (!active) return
-        setListLoad({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Не удалось загрузить задания.',
-        })
-      })
+    })
 
-    return () => {
-      active = false
-    }
-  }, [userId, attempt])
+  return () => {
+    active = false
+  }
+}, [userId, attempt, filters])
+
+useEffect(() => {
+  setFilters(emptyAssignmentFilters)
+}, [userId])
 
     async function reloadAssignments() {
-    setAssignments(await getAssignments())
+    setFilters(emptyAssignmentFilters)
+    setAssignments(await getAssignments(emptyAssignmentFilters))
   }
 
   async function createAssignment(draft: AssignmentDraft): Promise<string> {
@@ -104,8 +112,17 @@ async function deleteAssignment(id: string): Promise<void> {
         <Route element={<RequireAuth auth={auth} />}>
           <Route
             path="assignments"
-            element={listGate ?? <AssignmentsPage assignments={assignments} />}
-          />
+            element={
+              <AssignmentsPage
+                assignments={assignments}
+                filters={filters}
+                loading={listLoad.status === 'loading'}
+                error={listLoad.status === 'error' ? listLoad.message : ''}
+                onRetry={() => setAttempt((n) => n + 1)}
+                onApplyFilters={setFilters}
+    />
+  }
+/>
           <Route
             path="assignments/new"
             element={<NewAssignmentPage onCreate={createAssignment} />}

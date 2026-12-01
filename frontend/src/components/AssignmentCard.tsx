@@ -22,7 +22,7 @@ export function AssignmentCard({ assignment }: AssignmentCardProps) {
         <Link to={`/assignments/${assignment.id}`}>{assignment.title}</Link>
       </h2>
       <p>{assignment.description}</p>
-      <p>Курс: {assignment.course}</p>
+      <p>Курс: {assignment.courseName}</p>
       <p>Срок: {assignment.dueDate}</p>
       <p>Статус: {statusLabels[assignment.status]}</p>
       <p>Сложность: {complexityLabels[assignment.complexity]}</p>

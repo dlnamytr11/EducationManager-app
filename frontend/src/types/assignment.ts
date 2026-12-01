@@ -5,9 +5,10 @@ export type Assignment = {
   title: string
   description: string
   course: string
+  courseName: string
   status: AssignmentStatus
   dueDate: string
   complexity: 'low' | 'medium' | 'high'
 }
 
-export type AssignmentDraft = Omit<Assignment, 'id'>
+export type AssignmentDraft = Omit<Assignment, 'id' | 'courseName'>

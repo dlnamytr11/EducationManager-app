@@ -39,7 +39,7 @@ export function AssignmentDetailsPage({ assignments, onDelete }: AssignmentDetai
     <section>
       <h1>{assignment.title}</h1>
       <p>{assignment.description}</p>
-      <p>Курс: {assignment.course}</p>
+      <p>Курс: {assignment.courseName}</p>
       <p>Срок: {assignment.dueDate}</p>
       <p>Статус: {statusLabels[assignment.status]}</p>
       <p>Сложность: {complexityLabels[assignment.complexity]}</p>
