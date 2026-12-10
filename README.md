@@ -83,3 +83,35 @@ npm run preview
 ## Текущие ограничения
 
 После создания, изменения и удаления задания фильтры списка сбрасываются. Фильтры не сохраняются при перезагрузке страницы.
+
+## Запуск двух процессов
+
+Проект состоит из frontend (Vite) и backend (Node.js, Express). Запускаются в разных терминалах.
+
+**Backend** (порт 3000):
+
+    cd backend
+    npm ci
+    npm run dev
+
+**Frontend** (порт 5173):
+
+    cd frontend
+    npm ci
+    npm run dev
+
+Переменные:
+
+- `frontend/.env.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL` (по умолчанию `http://localhost:3000`). После изменения перезапустите Vite.
+- Backend (необязательно): `PORT` (3000), `FRONTEND_ORIGIN` (`http://localhost:5173`). Образец в `backend/.env.example`.
+
+## Сводка (Node API)
+
+Страница `/summary` отправляет на backend статус и срок заданий, сервер рассчитывает количество незавершённых, выполненных и просроченных заданий. Backend пока не читает Supabase и не проверяет пользователя (это появится в ЛР 9). Если backend остановлен, страница сводки показывает ошибку, а работа с заданиями в Supabase продолжается. Контракт API: `docs/api.md`.
+
+## Проверка backend
+
+    cd backend
+    npm run typecheck
+    npm test
+    npm run build

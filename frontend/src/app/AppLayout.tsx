@@ -17,6 +17,7 @@ export function AppLayout({ auth }: { auth: AuthState }) {
             <>
               <NavLink to="/assignments" end>Задания</NavLink>
               <NavLink to="/assignments/new">Создать</NavLink>
+              <NavLink to="/summary">Сводка</NavLink>
             </>
           ) : (
             <NavLink to="/auth">Вход</NavLink>

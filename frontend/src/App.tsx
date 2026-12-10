@@ -19,6 +19,7 @@ import './App.css'
 import { useAuth } from './hooks/useAuth'
 import { RequireAuth } from './app/RequireAuth'
 import { AuthPage } from './pages/AuthPage'
+import { SummaryPage } from './pages/SummaryPage'
 
 type ListLoad =
   | { status: 'loading' }
@@ -134,6 +135,10 @@ async function deleteAssignment(id: string): Promise<void> {
           <Route
             path="assignments/:id/edit"
             element={listGate ?? <EditAssignmentPage assignments={assignments} onUpdate={updateAssignment} />}
+          />
+          <Route
+            path="summary"
+            element={listGate ?? <SummaryPage assignments={assignments} />}
           />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
