@@ -1,72 +1,86 @@
-# Контракт API (ЛР 8)
+# Контракт API (ЛР 9)
 
-Базовый адрес: `http://localhost:3000` (порт задаётся переменной `PORT`).
-Все ответы в формате JSON. Успех: `{ "data": ... }`, ошибка: `{ "error": { "code", "message" } }`.
+Базовый адрес: `http://localhost:3000` (порт задаётся `PORT`).
+Формат ответов: успех `{ "data": ... }`, ошибка `{ "error": { "code", "message", "fields"? } }`.
+
+## Авторизация
+
+Защищённые маршруты требуют заголовок:
+
+    Authorization: Bearer <access token сессии Supabase>
+
+Сервер проверяет токен через Supabase Auth (`getUser`), а не декодированием JWT. Идентификатор пользователя берётся только из проверенного токена. Запросы к базе выполняются отдельным клиентом на каждый запрос с токеном этого пользователя (publishable key + JWT), поэтому действует RLS. Secret key и service_role не используются.
+
+Без заголовка, с неверным, подделанным или истёкшим токеном: 401 `UNAUTHORIZED`. Причины не различаются.
 
 ## GET /api/health
 
-Проверка доступности. Ничего не изменяет, значения окружения не возвращает.
+Публичный. 200 `{ "status": "ok" }`.
 
-- 200 `{ "status": "ok" }`
+## POST /api/assignments (требует токен)
 
-## POST /api/summary/assignments
-
-Считает сводку по присланному набору заданий. Данные не сохраняются, база не используется.
-
-Заголовок: `Content-Type: application/json`.
+Создаёт задание текущего пользователя.
 
 Тело:
 
-```json
-{ "items": [ { "status": "not_started", "dueDate": "2026-09-30" } ] }
-```
+    {
+      "courseId": "web",
+      "title": "Лабораторная 9",
+      "description": "",
+      "status": "not_started",
+      "dueDate": "2026-12-31",
+      "complexity": "medium"
+    }
 
-- `items`: массив до 500 элементов.
-- `status`: `not_started`, `in_progress` или `done`.
-- `dueDate`: строка `YYYY-MM-DD` (существующая дата) или `null`.
-- Готовые счётчики от клиента не принимаются, сервер считает сам.
+- `title`: 3-100 символов после обрезки пробелов.
+- `description`: строка до 2000 символов; для `status = done` не пустая.
+- `status`: `not_started`, `in_progress`, `done`.
+- `complexity`: `low`, `medium`, `high`.
+- `dueDate`: существующая дата `YYYY-MM-DD`.
+- `courseId`: id курса из справочника.
+- Поля `id`, `owner_id`, `created_at` и любые неизвестные не принимаются: 400. Владелец назначается сервером из проверенного токена.
 
-Успех: 200
+Ответ 201: `{ "data": { ...строка задания с вложенным "courses": { "id", "name" } } }`.
 
-```json
-{ "data": { "active": 1, "completed": 0, "overdue": 0 } }
-```
+Ошибки: 400 (`fields` по полям), 401, 500.
 
-Правила: `active` это задания не со статусом `done`, `completed` это `done`, `overdue` это не `done` со сроком раньше сегодняшней даты. Задание со сроком «сегодня» не просрочено. Сегодняшняя дата берётся по серверному времени UTC.
+## GET /api/summary?from=YYYY-MM-DD&to=YYYY-MM-DD (требует токен)
 
-Ошибки:
+Сервер сам читает задания текущего пользователя со сроком `from ≤ due_date ≤ to` (границы включаются) и считает показатели. Страницы по 500 строк читаются до конца, поэтому учитываются все строки.
+
+Параметры: обе даты обязательны и должны быть существующими датами, `from ≤ to`, период не длиннее 10 лет.
+
+Ответ 200:
+
+    { "data": { "active": 4, "completed": 1, "overdue": 2 } }
+
+- `active`: задания не со статусом `done`.
+- `completed`: задания со статусом `done`.
+- `overdue`: часть `active` со сроком раньше сегодняшней даты (UTC). Срок «сегодня» не просрочен.
+- Всего заданий периода = `active` + `completed`.
+
+Ошибки: 400 (`fields.from`, `fields.to`), 401, 500.
+
+## Коды ошибок
 
 | Код | `error.code` | Когда |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | тело не объект, `items` не массив или больше 500, неверные поля элементов, некорректный JSON |
-| 404 | `NOT_FOUND` | `kind` не `assignments` (например `/api/summary/courses`) |
+| 400 | `VALIDATION_ERROR` | неверные поля или параметры, сломанный JSON |
+| 401 | `UNAUTHORIZED` | нет токена, токен неверный или истёк |
+| 404 | `NOT_FOUND` | неизвестный маршрут |
 | 413 | `PAYLOAD_TOO_LARGE` | тело больше 100 КБ |
-| 500 | `INTERNAL_ERROR` | непредвиденная ошибка, подробности только в журнале сервера |
+| 500 | `INTERNAL_ERROR` | непредвиденная ошибка, детали только в журнале сервера |
 
-## Любой другой маршрут
+409 не используется: в таблице `assignments` нет уникальных ограничений.
 
-- 404 `{ "error": { "code": "NOT_FOUND", "message": "Маршрут не найден" } }`
+## Удалено
+
+`POST /api/summary/:kind` из ЛР 8 удалён: браузер больше не присылает массив для расчёта.
 
 ## CORS
 
-Разрешён origin из `FRONTEND_ORIGIN` (по умолчанию `http://localhost:5173`), методы GET и POST, заголовок `Content-Type`. CORS управляет только чтением ответа браузером, это не авторизация: сервер не проверяет, кто отправил запрос.
+Разрешён origin из `FRONTEND_ORIGIN`, методы GET и POST, заголовки `Content-Type` и `Authorization`. CORS управляет только чтением ответа браузером и не заменяет авторизацию.
 
-## Примеры запросов
+## Что остаётся напрямую в Supabase
 
-```bash
-curl http://localhost:3000/api/health
-
-curl -X POST http://localhost:3000/api/summary/assignments -H "Content-Type: application/json" -d '{"items":[{"status":"done","dueDate":"2026-01-01"}]}'
-
-curl -X POST http://localhost:3000/api/summary/assignments -H "Content-Type: application/json" -d '{"items":[{"status":"xxx"}]}'
-
-curl -X POST http://localhost:3000/api/summary/assignments -H "Content-Type: application/json" -d '{bad'
-
-curl -X POST http://localhost:3000/api/summary/courses -H "Content-Type: application/json" -d '{"items":[]}'
-
-curl http://localhost:3000/api/nothing
-```
-
-## Срок жизни
-
-`POST /api/summary/:kind` существует только в ЛР 8. В ЛР 9 он будет заменён серверной сводкой по базе данных.
+Чтение списка, обновление и удаление заданий выполняются из браузера под RLS (ЛР 6-7). Создание идёт только через Node API.

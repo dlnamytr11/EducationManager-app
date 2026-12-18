@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   getAssignments,
   emptyAssignmentFilters,
-  createAssignment as createAssignmentRequest,
+  createAssignmentViaApi,
   updateAssignment as updateAssignmentRequest,
   deleteAssignment as deleteAssignmentRequest,
 } from './services/assignments'
@@ -20,6 +20,7 @@ import { useAuth } from './hooks/useAuth'
 import { RequireAuth } from './app/RequireAuth'
 import { AuthPage } from './pages/AuthPage'
 import { SummaryPage } from './pages/SummaryPage'
+import { ApiError } from './services/api'
 
 type ListLoad =
   | { status: 'loading' }
@@ -29,6 +30,7 @@ type ListLoad =
 export default function App() {
   const auth = useAuth()
   const userId = auth.status === 'authenticated' ? auth.session.user.id : null
+  const accessToken = auth.status === 'authenticated' ? auth.session.access_token : null
 
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [listLoad, setListLoad] = useState<ListLoad>({ status: 'loading' })
@@ -69,11 +71,14 @@ useEffect(() => {
     setAssignments(await getAssignments(emptyAssignmentFilters))
   }
 
-  async function createAssignment(draft: AssignmentDraft): Promise<string> {
-    const created = await createAssignmentRequest(draft)
-    await reloadAssignments()
-    return created.id
+ async function createAssignment(draft: AssignmentDraft): Promise<string> {
+  if (!accessToken) {
+    throw new ApiError(401, { message: 'Сессия истекла. Войдите снова.' })
   }
+  const created = await createAssignmentViaApi(draft, accessToken)
+  await reloadAssignments()
+  return created.id
+}
 
   async function updateAssignment(id: string, draft: AssignmentDraft): Promise<void> {
   await updateAssignmentRequest(id, draft)
@@ -138,7 +143,7 @@ async function deleteAssignment(id: string): Promise<void> {
           />
           <Route
             path="summary"
-            element={listGate ?? <SummaryPage assignments={assignments} />}
+            element={<SummaryPage accessToken={accessToken} />}
           />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

@@ -183,3 +183,23 @@
 7. Неверные запросы curl из `docs/api.md`: неверные поля 400, сломанный JSON 400, другой `kind` 404, неизвестный маршрут 404.
 8. Остановить backend: на странице сводки сообщение «API недоступен», CRUD заданий работает.
 9. `npm run typecheck`, `npm test`, `npm run build` в `backend`; `npm run build` в `frontend`.
+
+
+## ЛР 9. React, Node и Supabase в одном сценарии
+
+### Что сделано
+
+- Backend: `config.ts` (проверка переменных при старте), `auth.ts` (`requireUser`: Bearer, `getUser`), `supabase.ts` (клиент на каждый запрос), `assignments.ts` (проверка тела создания, `mapSupabaseError`), `summaryData.ts` (период и постраничное чтение), маршруты `POST /api/assignments` и `GET /api/summary`.
+- Временный `POST /api/summary/:kind` из ЛР 8 удалён.
+- Frontend: `services/api.ts` (`apiFetch`, `ApiError`), создание задания через API, сводка за период, обработка 401 (сообщение и ссылка «Войти снова», черновик сохраняется).
+
+### Как проверить
+
+1. Без Authorization и с неверным токеном `POST /api/assignments` и `GET /api/summary` возвращают 401 без stack trace.
+2. Аккаунт A создаёт задание в интерфейсе: в Network POST на Node со статусом 201, строка в Supabase с `owner_id` аккаунта A, после F5 на месте.
+3. Сводка A: числа совпадают со списком (`active + completed` = число заданий периода, `overdue ≤ active`).
+4. Аккаунт B создаёт другое число заданий и видит отдельную сводку; задания A не видны.
+5. В теле запроса B передан `owner_id` пользователя A: ответ 400, поле не принимается; строки в таблице нет.
+6. Параллельные запросы A и B (обычное окно и инкогнито): числа не смешиваются.
+7. Остановлен backend: форма создания и сводка показывают «API недоступен», черновик сохраняется.
+8. `npm run typecheck`, `npm test`, `npm run build`, `npm start` в backend; `npm run build` во frontend; health и оба endpoint собранного сервера проверены.

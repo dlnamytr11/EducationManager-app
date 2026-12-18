@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { AssignmentDraft } from '../types/assignment'
 import { useCourses } from '../hooks/useCourses'
+import { ApiError } from '../services/api'
 
 type AssignmentFormProps = {
   initialValues: AssignmentDraft
@@ -50,11 +51,17 @@ export function AssignmentForm(props: AssignmentFormProps) {
     setSubmitError('')
     await props.onSave({ ...draft, title })
   } catch (err: unknown) {
+  if (err instanceof ApiError && err.status === 401) {
+    setSubmitError('Сессия истекла. Войдите снова. Введённые данные остаются в форме.')
+  } else if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
+    setSubmitError(Object.values(err.fields).join('. '))
+  } else {
     setSubmitError(
       err instanceof Error ? err.message : 'Не удалось сохранить запись.',
     )
-  } finally {
-    setPending(false)
+  }
+} finally {
+  setPending(false)
   }
 }
 

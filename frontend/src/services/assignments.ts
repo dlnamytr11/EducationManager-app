@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import type { Assignment, AssignmentDraft } from '../types/assignment'
+import { apiFetch } from './api'
 
 type AssignmentRow = {
   id: string
@@ -76,17 +77,6 @@ export async function getAssignments(
   return data.map(fromRow)
 }
 
-export async function createAssignment(draft: AssignmentDraft): Promise<Assignment> {
-  const { data, error } = await supabase
-    .from('assignments')
-    .insert(toWrite(draft))
-    .select(assignmentColumns)
-    .single()
-    .overrideTypes<AssignmentRow, { merge: false }>()
-
-  if (error) throw new Error(`Не удалось создать задание: ${error.message}`)
-  return fromRow(data)
-}
 
 export async function updateAssignment(
   id: string,
@@ -104,4 +94,22 @@ export async function deleteAssignment(id: string): Promise<void> {
   const { error } = await supabase.from('assignments').delete().eq('id', id)
 
   if (error) throw new Error(`Не удалось удалить задание: ${error.message}`)
+}
+
+export async function createAssignmentViaApi(
+  draft: AssignmentDraft,
+  accessToken: string,
+): Promise<Assignment> {
+  const row = await apiFetch<AssignmentRow>('/api/assignments', accessToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      courseId: draft.course,
+      title: draft.title,
+      description: draft.description,
+      status: draft.status,
+      dueDate: draft.dueDate,
+      complexity: draft.complexity,
+    }),
+  })
+  return fromRow(row)
 }

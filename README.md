@@ -102,12 +102,23 @@ npm run preview
 
 Переменные:
 
-- `frontend/.env.local`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL` (по умолчанию `http://localhost:3000`). После изменения перезапустите Vite.
-- Backend (необязательно): `PORT` (3000), `FRONTEND_ORIGIN` (`http://localhost:5173`). Образец в `backend/.env.example`.
+Переменные backend (файл `backend/.env`, образец `backend/.env.example`):
 
-## Сводка (Node API)
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: те же, что во frontend (publishable key). Secret key и service_role не используются.
+- `FRONTEND_ORIGIN` (по умолчанию `http://localhost:5173`), `PORT` (по умолчанию 3000).
 
-Страница `/summary` отправляет на backend статус и срок заданий, сервер рассчитывает количество незавершённых, выполненных и просроченных заданий. Backend пока не читает Supabase и не проверяет пользователя (это появится в ЛР 9). Если backend остановлен, страница сводки показывает ошибку, а работа с заданиями в Supabase продолжается. Контракт API: `docs/api.md`.
+Backend запускается командами `npm run dev` и `npm start`, которые читают `.env` через `--env-file`. Без обязательных переменных сервер не стартует.
+
+
+## Путь React → Node → Supabase
+
+Frontend передаёт access token текущей сессии в заголовке `Authorization: Bearer`. Backend проверяет его через Supabase Auth (`getUser`) и выполняет запросы отдельным клиентом на каждый запрос, поэтому действуют политики RLS.
+
+- Создание задания: `POST /api/assignments` (через Node, ответ 201).
+- Сводка: страница `/summary`, `GET /api/summary?from=&to=`. Сервер сам читает задания пользователя за период и считает показатели.
+- Чтение, изменение и удаление заданий идут напрямую в Supabase под RLS.
+
+Контракт API: `docs/api.md`.
 
 ## Проверка backend
 

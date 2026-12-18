@@ -1,4 +1,4 @@
-import type { Assignment } from '../types/assignment'
+import { apiFetch } from './api'
 
 export type AssignmentSummary = {
   active: number
@@ -6,7 +6,7 @@ export type AssignmentSummary = {
   overdue: number
 }
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+export type SummaryPeriod = { from: string; to: string }
 
 function isSummary(value: unknown): value is AssignmentSummary {
   if (typeof value !== 'object' || value === null) return false
@@ -19,38 +19,11 @@ function isSummary(value: unknown): value is AssignmentSummary {
 }
 
 export async function getAssignmentSummary(
-  items: Assignment[],
+  period: SummaryPeriod,
+  accessToken: string,
 ): Promise<AssignmentSummary> {
-  if (!apiBaseUrl) {
-    throw new Error('Не настроен VITE_API_BASE_URL в .env.local')
-  }
-
-  let response: Response
-  try {
-    response = await fetch(`${apiBaseUrl}/api/summary/assignments`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        items: items.map(({ status, dueDate }) => ({ status, dueDate })),
-      }),
-    })
-  } catch {
-    throw new Error(
-      'API недоступен. Проверьте, что backend запущен. Задания в Supabase при этом работают как обычно.',
-    )
-  }
-
-  const payload: unknown = await response.json().catch(() => null)
-
-  if (!response.ok) {
-    const message = (payload as { error?: { message?: unknown } } | null)
-      ?.error?.message
-    throw new Error(
-      typeof message === 'string' ? message : `Ошибка API: ${response.status}`,
-    )
-  }
-
-  const data = (payload as { data?: unknown } | null)?.data
+  const params = new URLSearchParams({ from: period.from, to: period.to })
+  const data = await apiFetch<unknown>(`/api/summary?${params}`, accessToken)
   if (!isSummary(data)) {
     throw new Error('API вернул неожиданный формат ответа.')
   }
