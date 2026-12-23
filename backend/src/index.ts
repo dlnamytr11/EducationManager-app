@@ -11,15 +11,14 @@ import {
   mapSupabaseError,
   parseCreateAssignment,
 } from './assignments.js'
+import { frontendOrigins, host, port } from './config.js'
 
 const app = express()
-const port = Number(process.env.PORT ?? 3000)
-const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
 
 app.use(cors({
-  origin: frontendOrigin,
+  origin: frontendOrigins,
   methods: ['GET', 'POST'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Authorization', 'Content-Type'],
 }))
 app.use(express.json({ limit: '100kb' }))
 
@@ -106,4 +105,6 @@ app.use((
   })
 })
 
-app.listen(port, () => console.log(`API: http://localhost:${port}`))
+app.listen(port, host, () => {
+  console.log(`API is listening on ${host}:${port}`)
+})

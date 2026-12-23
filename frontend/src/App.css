@@ -247,12 +247,15 @@ form div > button[type="button"] {
   margin-top: 8px;
 }
 
+/* Блок фильтров/периода: работает и для <form>, и для <div> */
 .filters-form {
-  max-width: none;
+  display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 16px;
+  max-width: none;
+  margin-top: 16px;
 }
 
 .filter-field {
@@ -263,6 +266,39 @@ form div > button[type="button"] {
 
 .filter-field label {
   margin-top: 0;
+  font-weight: bold;
+}
+
+/* Поля ввода, включая дату */
+.filter-field input,
+.filter-field select {
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  color: #202020;
+  font: inherit;
+}
+
+.filter-field input[type="date"] {
+  min-width: 160px;
+  cursor: pointer;
+}
+
+.filter-field input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.filter-field input:focus-visible,
+.filter-field select:focus-visible {
+  outline: 2px solid #2b5fb3;
+  outline-offset: 2px;
+}
+
+.filter-field input:disabled {
+  background: #f1f3f6;
+  color: #6b7280;
+  cursor: not-allowed;
 }
 
 .filter-actions {
@@ -272,4 +308,17 @@ form div > button[type="button"] {
 
 .filter-actions button {
   margin: 0;
+}
+
+/* Узкие экраны: поля во всю ширину */
+@media (max-width: 480px) {
+  .filter-field {
+    width: 100%;
+  }
+
+  .filter-field input[type="date"],
+  .filter-field select {
+    width: 100%;
+    min-width: 0;
+  }
 }
