@@ -126,3 +126,11 @@ Frontend передаёт access token текущей сессии в загол
     npm run typecheck
     npm test
     npm run build
+
+## Публичная версия
+
+- Приложение: https://study-manager-u8du.onrender.com
+- API (health): https://study-manager-api.onrender.com/api/health
+
+Подробности публикации, переменные (только имена), команды и настройки Auth: `docs/deployment.md`.
+Бесплатный сервис может «просыпаться» около минуты после простоя.
